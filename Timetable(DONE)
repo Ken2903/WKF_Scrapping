@@ -1,0 +1,83 @@
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from PIL import Image
+from io import BytesIO
+import time
+from flask import Flask
+from threading import Thread
+import threading
+
+app = Flask(__name__)
+@app.route("/")
+def home():
+    return '''
+        <html>
+            <body>
+                <h1>點擊按鈕執行 Selenium 程式</h1>
+                <form action="/run-selenium" method="post">
+                    <button type="submit">執行 Selenium</button>
+                </form>
+            </body>
+        </html>
+    '''
+
+@app.route("/run-selenium", methods=["POST"])
+def run_selenium():
+    # 用一個新執行緒執行 Selenium，避免 Flask 被卡住
+    threading.Thread(target=run_my_selenium).start()
+    return "Selenium 程式正在執行！請稍等幾分鐘。"
+    
+
+
+def run_my_selenium():
+    # 這裡就是你的 Selenium 程式碼
+    print("Selenium 程式開始執行...")
+   
+
+
+    # Setup
+    chrome_options = Options()
+    chrome_options.add_argument("--headless=new")
+    chrome_options.add_argument("--window-size=1920,1080")
+    driver = webdriver.Chrome(options=chrome_options)
+
+    try:
+        driver.get("https://www.sportdata.org/wkf/dtm_timetables/1005.html")
+
+        WebDriverWait(driver, 10).until(
+            EC.visibility_of_element_located((By.CLASS_NAME, "general_inner"))
+        )
+
+        # Get full scroll dimensions
+        total_width = driver.execute_script("return document.body.scrollWidth")
+        total_height = driver.execute_script("return document.body.scrollHeight")
+        viewport_height = driver.execute_script("return window.innerHeight")
+
+        print(f"Page size: {total_width} x {total_height}")
+
+        stitched_image = Image.new("RGB", (total_width, total_height))
+        scroll_position = 0
+
+        while scroll_position < total_height:
+            driver.execute_script(f"window.scrollTo(0, {scroll_position})")
+            time.sleep(0.2)  # allow rendering
+
+            screenshot = driver.get_screenshot_as_png()
+            img = Image.open(BytesIO(screenshot))
+
+            stitched_image.paste(img, (0, scroll_position))
+            scroll_position += viewport_height
+
+        stitched_image.save("full_page_screenshot.png")
+        print("✅ Full stitched screenshot saved as full_page_screenshot.png")
+
+    finally:
+        driver.quit()
+
+result = run_my_selenium()  
+
+if __name__ == "__main__":
+    app.run(debug=True)

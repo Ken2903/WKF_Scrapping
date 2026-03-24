@@ -1,0 +1,211 @@
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+import time
+import pandas as pd
+import os 
+
+
+
+def finding_data():
+    x = 0
+    y = 0
+
+    while True:
+        y += 1
+        x += 1
+        print(f"Iteration {x}")
+        time.sleep(1)
+
+        driver = webdriver.Chrome()
+        driver.get("https://setopen.sportdata.org/wkfranking/")
+
+        combo_box = driver.find_element(By.XPATH, "//span[@class='select2-selection select2-selection--single']")
+        combo_box.click()
+
+        actions = ActionChains(driver)
+        for _ in range(y):
+            actions.send_keys(Keys.DOWN).perform()
+            time.sleep(0.3)
+        actions.send_keys(Keys.ENTER).perform()
+
+        time.sleep(1)
+
+        title_elements = driver.find_elements(By.XPATH, "//*[@class='dctabrowwhite' or @class='dctabrowgreen']")
+
+        data = [element.text for element in title_elements]
+        df = pd.DataFrame(data, columns=["Athlete Informations"])
+        pd.set_option('display.max_colwidth', None)
+
+        df["Athlete Informations"] = df["Athlete Informations"].str.replace(r"\s*\n\s*", " ", regex=True)
+        df[["name", "points"]] = df["Athlete Informations"].str.split('(', expand=True)
+        df[["country", "points"]] = df["points"].str.split(')', expand=True)
+        df.drop(columns=["Athlete Informations"], inplace=True)
+
+        # file handling 
+        folder_name = "Catagories"
+        if not os.path.exists(folder_name):
+            os.makedirs(folder_name)
+
+        # create a csv file with the data
+        if x == 1: 
+            file_path = os.path.join(folder_name,"female_kata.csv")
+            df.to_csv(file_path, index=False)
+            print("All data has been saved to kata_info.csv") 
+        elif x == 2:
+            file_path = os.path.join(folder_name,"-50kg_female_kumite.csv")
+            df.to_csv(file_path, index=False)
+            print("All data has been saved to kumite_info.csv")
+        elif x == 3: 
+            file_path = os.path.join(folder_name,"-55kg_female_kumite.csv")
+            df.to_csv(file_path, index=False)
+            print("All data has been saved to -55kg_female_kumite_info.csv")
+        elif x == 4:
+            file_path = os.path.join(folder_name,"-61kg_female_kumite.csv")
+            df.to_csv(file_path, index=False)           
+            print("All data has been saved to -61kg_female_kumite.csv")
+        elif x == 5:
+            file_path = os.path.join(folder_name,"-68kg_female_kumite.csv")
+            df.to_csv(file_path, index=False)           
+            print("All data has been saved to -68kg_female_kumite.csv")
+        elif x == 6:
+            file_path = os.path.join(folder_name,"+68kg_female_kumite.csv")     
+            df.to_csv(file_path, index=False)
+            print("All data has been saved to +68kg_female_kumite.csv")
+        elif x == 7:
+            file_path = os.path.join(folder_name, "male_kata_profiles.csv")
+            df.to_csv(file_path, index=False)
+            print("All data has been saved to male_kata_profiles.csv")
+        elif x == 8:    
+            file_path = os.path.join(folder_name,"-60kg_male_kumite.csv")
+            df.to_csv(file_path, index=False)           
+            print("All data has been saved to -60kg_male_kumite.csv")
+        elif x == 9:
+            file_path = os.path.join(folder_name,"-67kg_male_kumite.csv")
+            df.to_csv(file_path, index=False)           
+            print("All data has been saved to -67kg_male_kumite.csv ")
+        elif x == 10:
+            file_path = os.path.join(folder_name,"-75kg_male_kumite.csv")
+            df.to_csv(file_path, index=False)           
+            print("All data has been saved to -75kg_male_kumite.csv")
+        elif x == 11:
+            file_path = os.path.join(folder_name,"-84kg_male_kumite.csv")
+            df.to_csv(file_path, index=False)           
+            print("All data has been saved to -84kg_male_kumite.csv")
+        elif x == 12:
+            file_path = os.path.join(folder_name,"+84kg_male_kumite.csv")
+            df.to_csv(file_path, index=False)           
+            print("All data has been saved to +84kg_male_kumite.csv")
+        
+        # next part of the code 
+        z = 0   
+        p = driver.current_window_handle
+        data= []
+        all_dataframes = []  # list to store all DataFrames
+        links = driver.find_elements(By.XPATH, '//a[contains(@href, "ranking_main_detail.php?category=")]')
+        for i in range(len(links[:32])): # Adjust the range to limit the number of links clicked
+            link = links[i]
+            link.click()
+            z+=1
+            for w in driver.window_handles:
+                if w != p:
+                    driver.switch_to.window(w)
+                    time.sleep(2)
+                    # Wait for the table rows to appear
+                    locator = (By.XPATH, "//tr[@class='dctabrowwhite' or @class='dctabrowgreen']")
+                    athlete_profile_rows = WebDriverWait(driver, 10).until(
+                        EC.presence_of_all_elements_located(locator)    # collecting athlete profile data
+                    ) 
+                    for athlete in athlete_profile_rows:   
+                        data.append(athlete.text)
+                    df = pd.DataFrame(data, columns=["Athlete Profiles"])
+                    df["Athlete Profiles"] = df["Athlete Profiles"].str.replace(r"\s*\n\s*", " ", regex=True)
+                    df[["Date", "Profiles"]] = df["Athlete Profiles"].str.split('(',n = 1, expand=True)
+                    df.sort_values(by="Date", ascending=False, inplace=True)
+                    df.drop(columns=["Athlete Profiles"], inplace=True)
+                    pd.set_option('display.max_colwidth', None)
+                    # adding athlete name in front of the data rows
+                    athlete_name  = driver.find_element(By.TAG_NAME, "h2")
+                    print(f"Athlete Names: {athlete_name.text}") # debugging purpose
+                    names = [athlete_name.text]
+                    # Add the names as a new column in the DataFrame
+                    df["Athlete Name"] = names[0] if names else "Unknown"
+                    print(df.head(10))
+                    all_dataframes.append(df)
+                    driver.close()
+                    driver.switch_to.window(p)
+
+        # Concatenate all DataFrames into one
+        final_df = pd.concat(all_dataframes, ignore_index=True) 
+
+        # file handling for athelte profiles
+        folder_name2= "Athlete Profiles"
+        if not os.path.exists(folder_name2):
+            os.makedirs(folder_name2)
+            
+        if x == 1:
+            file_path2 = os.path.join(folder_name2, "female_kata_profiles.csv")
+            final_df.to_csv(file_path2, index=False)
+            print("All athlete profiles have been saved to female_kata_profiles.csv")
+        elif x == 2:
+            file_path2 = os.path.join(folder_name2, "-50kg_female_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index = False)
+            print("All athlete profiles have been saved to -50kg_female_kumite_profiles.csv")
+        elif x == 3:
+            file_path2 = os.path.join(folder_name2, "-55kg_female_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index=False)
+            print("All athlete profiles have been saved to -55kg_female_kumite_profiles.csv")
+        elif x == 4:
+            file_path2 = os.path.join(folder_name2, "-61kg_female_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index = False)
+            print("All athlete profiles have been saved to -61kg_female_kumite_profiles.csv")
+        elif x == 5:
+            file_path2 = os.path.join(folder_name2, "-68kg_female_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index=False)
+            print("All athlete profiles have been saved to -68kg_female_kumite_profiles.csv")
+        elif x == 6:
+            file_path2 = os.path.join(folder_name2, "+68kg_female_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index = False)
+            print("All athlete profiles have been saved to +68kg_female_kumite_profiles.csv")
+        elif x == 7:
+            file_path2 = os.path.join(folder_name2, "male_kata_profiles.csv")
+            final_df.to_csv(file_path2, index = False)
+            print("All athlete profiles have been saved to male_kata_profiles.csv")
+        elif x == 8:
+            file_path2 = os.path.join(folder_name2, "-60kg_male_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index=False)
+            print("All athlete profiles have been saved to -60kg_male_kumite_profiles.csv")
+        elif x == 9:
+            file_path2 = os.path.join(folder_name2, "-67kg_male_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index = False)
+            print("All athlete profiles have been saved to -67kg_male_kumite_profiles.csv")
+        elif x == 10:
+            file_path2 = os.path.join(folder_name2, "-75kg_male_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index=False)
+            print("All athlete profiles have been saved to -75kg_male_kumite_profiles.csv")
+        elif x == 11:
+            file_path2 = os.path.join(folder_name2, "-84kg_male_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index=False)
+            print("All athlete profiles have been saved to -84kg_male_kumite_profiles.csv")
+        elif x == 12:
+            file_path2 = os.path.join(folder_name2, "+84kg_male_kumite_profiles.csv")
+            final_df.to_csv(file_path2, index = False)
+            print("All athlete profiles have been saved to +84kg_male_kumite_profiles.csv")
+        
+
+        print(f"Total links clicked: {x}")   
+
+        time.sleep(2)
+        driver.quit()
+
+
+        # stop the loop after 3 iterations
+        if x == 12:
+            break
+
+finding_data()
+

@@ -1,0 +1,22 @@
+import pandas as pd
+import sqlite3
+
+
+# Step 1: Load the CSV file into a Pandas DataFrame
+csv_file = "/Users/machikin/venv/Athlete Profiles/-50kg_female_kumite_profiles.csv"  # Replace with your CSV file path
+df = pd.read_csv(csv_file)
+
+# Step 2: Connect to SQLite database (or create one if it doesn't exist)
+db_name = "/Users/machikin/venv/WKF_Scabber/database.db"  # Name of your SQLite database
+conn = sqlite3.connect(db_name)
+cur = conn.cursor()
+
+# Step 3: Write the DataFrame to an SQL table
+table_name = "athletes"  # Name of the SQL table
+df.to_sql(table_name, conn, if_exists="replace", index=False)
+
+# Step 4: Confirm the data was inserted (optional)
+print(f"Data from CSV file has been successfully written to the '{table_name}' table in the database '{db_name}'.")
+
+# Step 5: Close the connection
+conn.close()
